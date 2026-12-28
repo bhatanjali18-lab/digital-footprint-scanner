@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Connect Gmail</h1>
+  <p class="muted">Read-only access. We save only website names, category, which Gmail and the date. Email content is never saved.</p>
+  <a class="btn" href="{{ url_for('gmail.start') }}">+ Connect a Gmail</a>
+  <form method="post" action="{{ url_for('gmail.demo_data') }}" style="display:inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="ghost" type="submit">Use demo data</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Connected Gmails</h2>
+  {% if not gmails %}<p class="muted">No Gmail connected yet.</p>{% endif %}
+  {% for g in gmails %}
+  <div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">
+    <div>{{ g.gmail_address }}<div class="muted">
+      {% if g.last_scan %}Last scan: {{ g.last_scan.strftime('%d %b %Y %H:%M') }}{% else %}Not scanned yet{% endif %}
+      {% if not g.refresh_token and not g.needs_reconnect %} · demo{% endif %}</div>
+      {% if g.needs_reconnect %}<div style="color:var(--crit);font-size:13px">Access expired or was removed.
+        <a href="{{ url_for('gmail.start') }}">Reconnect</a></div>{% endif %}</div>
+    <form method="post" action="{{ url_for('gmail.remove', gmail_id=g.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="danger" type="submit">Remove</button>
+    </form>
+  </div>
+  {% endfor %}
+  {% if gmails %}<p><a class="btn" href="{{ url_for('gmail.scan') }}">Go to scan</a></p>{% endif %}
+</div>
+{% endblock %}

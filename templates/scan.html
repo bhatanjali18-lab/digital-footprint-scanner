@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Scan</h1>
+  {% if not gmails %}
+    <p>Connect a Gmail first. <a href="{{ url_for('gmail.connect') }}">Connect Gmail</a></p>
+  {% else %}
+    <p class="muted">We search for verification and welcome emails, read only the sender and date, and list the websites.</p>
+    <ul>{% for g in gmails %}<li>{{ g.gmail_address }}</li>{% endfor %}</ul>
+    <form method="post" id="scanform">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" id="scanbtn">Scan now</button></form>
+    <p id="loading" class="muted" style="display:none">Scanning... this can take a minute.</p>
+    <script>
+      document.getElementById('scanform').addEventListener('submit', function(){
+        document.getElementById('scanbtn').disabled = true;
+        document.getElementById('loading').style.display = 'block';
+      });
+    </script>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block content %}
+{% if total == 0 %}
+<div class="card">
+  <h1>Welcome</h1>
+  <p>No websites found yet. Connect a Gmail and scan, or try demo data.</p>
+  <a class="btn" href="{{ url_for('gmail.connect') }}">Connect Gmail</a>
+</div>
+{% else %}
+<div class="grid">
+  <div class="stat"><div class="l">Digital Footprint Score</div>
+    <div class="score {{ level }}">{{ score }}</div>
+    <span class="pill {{ level }}">{{ level }} risk</span></div>
+  <div class="stat"><div class="l">Total accounts</div><div class="n">{{ total }}</div></div>
+  <div class="stat"><div class="l">Unique websites</div><div class="n">{{ unique_sites }}</div></div>
+  <div class="stat"><div class="l">Gmails connected</div><div class="n">{{ gmail_count }}</div></div>
+  <div class="stat"><div class="l">High risk</div><div class="n High">{{ high }}</div></div>
+</div>
+
+{% if dup_sites %}
+<div class="card"><h2>Same website in 2+ Gmails</h2>
+  <p class="muted">{{ dup_sites|join(', ') }}</p></div>
+{% endif %}
+
+<div class="charts">
+  <div class="card"><h2>Accounts by category</h2><div class="chartbox"><canvas id="catChart"></canvas></div></div>
+  <div class="card"><h2>Risk levels</h2><div class="chartbox"><canvas id="riskChart"></canvas></div></div>
+  <div class="card"><h2>Score history</h2><div class="chartbox"><canvas id="histChart"></canvas></div></div>
+</div>
+
+<div class="card">
+  <h2>All websites</h2>
+  <div class="row" style="margin-bottom:10px">
+    <input id="search" placeholder="Search website...">
+    <select id="catFilter"><option value="">All categories</option>
+      {% for c in cat_labels %}<option>{{ c }}</option>{% endfor %}</select>
+    <select id="riskFilter"><option value="">All risks</option>
+      <option>High</option><option>Medium</option><option>Low</option></select>
+  </div>
+  <div class="tablewrap"><table id="tbl">
+    <thead><tr><th>Website</th><th>Category</th><th>Gmail</th><th>Created (approx.)</th><th>Age</th><th>Risk</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr data-site="{{ r.website }}" data-cat="{{ r.category }}" data-risk="{{ r.risk }}">
+        <td>{{ r.website }}</td><td>{{ r.category }}</td><td>{{ r.gmail }}</td>
+        <td>{{ r.date_text }}</td><td>{{ r.age_text }}</td>
+        <td><span class="pill {{ r.risk }}">{{ r.risk }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+  const catLabels = {{ cat_labels|tojson }}, catValues = {{ cat_values|tojson }};
+  const histLabels = {{ hist_labels|tojson }}, histValues = {{ hist_values|tojson }};
+  const palette = ['#2a78d6','#1a9e8f','#e6a817','#8a5cd6','#d9534f','#4a90a4','#7f8c8d'];
+  if (window.Chart) {
+    new Chart(document.getElementById('catChart'), {type:'doughnut',
+      data:{labels:catLabels, datasets:[{data:catValues, backgroundColor:palette}]},
+      options:{maintainAspectRatio:false}});
+    new Chart(document.getElementById('riskChart'), {type:'bar',
+      data:{labels:['High','Medium','Low'], datasets:[{data:[{{ high }},{{ medium }},{{ low }}],
+        backgroundColor:['#d03b3b','#fab219','#0ca30c']}]},
+      options:{maintainAspectRatio:false, plugins:{legend:{display:false}}}});
+    new Chart(document.getElementById('histChart'), {type:'line',
+      data:{labels:histLabels, datasets:[{data:histValues, borderColor:'#2a78d6', tension:.3}]},
+      options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{min:0,max:100}}}});
+  }
+  function applyFilter(){
+    const q = document.getElementById('search').value.toLowerCase();
+    const c = document.getElementById('catFilter').value;
+    const r = document.getElementById('riskFilter').value;
+    document.querySelectorAll('#tbl tbody tr').forEach(tr => {
+      const ok = tr.dataset.site.includes(q) && (!c || tr.dataset.cat===c) && (!r || tr.dataset.risk===r);
+      tr.style.display = ok ? '' : 'none';
+    });
+  }
+  ['search','catFilter','riskFilter'].forEach(id => document.getElementById(id).addEventListener('input', applyFilter));
+</script>
+{% endif %}
+{% endblock %}
